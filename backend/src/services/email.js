@@ -1,4 +1,4 @@
-const nodemailer = require('nodemailer');
+import nodemailer from 'nodemailer';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -74,4 +74,4 @@ const sendEmail = async ({ to, subject, html, attachments }) => {
   }
 };
 
-module.exports = { sendEmail, resetEmailTemplate };
+export { sendEmail, resetEmailTemplate };

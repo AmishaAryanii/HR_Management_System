@@ -1,7 +1,8 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask } from '../controllers/taskController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask } = require('../controllers/taskController');
 
 router.get('/', authenticate, getTasks);
 router.get('/:id', authenticate, getTask);
@@ -10,4 +11,4 @@ router.put('/:id', authenticate, authorize('admin', 'manager'), updateTask);
 router.put('/:id/status', authenticate, authorize('admin', 'manager', 'employee'), updateTaskStatus);
 router.delete('/:id', authenticate, authorize('admin'), deleteTask);
 
-module.exports = router;
+export default router;

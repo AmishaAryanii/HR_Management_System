@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const Role = sequelize.define('Role', {
   id: {
@@ -39,4 +39,4 @@ Role.associate = (models) => {
   Role.hasMany(models.Permission, { foreignKey: 'roleId', as: 'permissions' });
 };
 
-module.exports = Role;
+export default Role;

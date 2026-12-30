@@ -1,5 +1,8 @@
-const { Timesheet, Employee, ActivityLog, Notification, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { Timesheet, Employee, ActivityLog, Notification, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 const getTimesheets = asyncHandler(async (req, res) => {
@@ -161,4 +164,4 @@ const deleteTimesheet = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Timesheet entry deleted' });
 });
 
-module.exports = { getTimesheets, createTimesheet, updateTimesheetStatus, deleteTimesheet };
+export { getTimesheets, createTimesheet, updateTimesheetStatus, deleteTimesheet };

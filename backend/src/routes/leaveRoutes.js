@@ -1,9 +1,8 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getLeaves, getLeave, applyLeave, approveByManager, approveByAdmin, rejectLeave, cancelLeave, getLeaveBalances } from '../controllers/leaveController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const {
-  getLeaves, getLeave, applyLeave, approveByManager, approveByAdmin, rejectLeave, cancelLeave, getLeaveBalances
-} = require('../controllers/leaveController');
 
 router.get('/balances', authenticate, getLeaveBalances);
 router.get('/', authenticate, getLeaves);
@@ -14,4 +13,4 @@ router.put('/:id/approve-admin', authenticate, authorize('admin'), approveByAdmi
 router.put('/:id/reject', authenticate, authorize('manager', 'admin'), rejectLeave);
 router.put('/:id/cancel', authenticate, cancelLeave);
 
-module.exports = router;
+export default router;

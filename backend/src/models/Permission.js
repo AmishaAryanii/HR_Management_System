@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const Permission = sequelize.define('Permission', {
   id: {
@@ -36,4 +36,4 @@ Permission.associate = (models) => {
   Permission.belongsTo(models.Role, { foreignKey: 'roleId', as: 'role' });
 };
 
-module.exports = Permission;
+export default Permission;

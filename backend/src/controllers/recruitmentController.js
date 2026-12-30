@@ -1,5 +1,8 @@
-const { Recruitment, Candidate, Interview, Employee, Department, Designation, ActivityLog, Notification, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { Recruitment, Candidate, Interview, Employee, Department, Designation, ActivityLog, Notification, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 // === Job Posts ===
@@ -144,4 +147,4 @@ const updateInterview = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Interview updated', data: interview });
 });
 
-module.exports = { getJobs, getJob, createJob, updateJob, deleteJob, getCandidates, applyCandidate, updateCandidateStatus, getInterviews, scheduleInterview, updateInterview };
+export { getJobs, getJob, createJob, updateJob, deleteJob, getCandidates, applyCandidate, updateCandidateStatus, getInterviews, scheduleInterview, updateInterview };

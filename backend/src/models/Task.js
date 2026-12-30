@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const Task = sequelize.define('Task', {
   id: {
@@ -88,4 +88,4 @@ Task.associate = (models) => {
   Task.hasMany(models.ActivityLog, { foreignKey: 'referenceId', as: 'activities' });
 };
 
-module.exports = Task;
+export default Task;

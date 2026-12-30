@@ -1,5 +1,8 @@
-const { Department, Employee, ActivityLog } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { Op } from 'sequelize';
+
+const { Department, Employee, ActivityLog } = db;
 
 const getDepartments = asyncHandler(async (req, res) => {
   const departments = await Department.findAll({
@@ -39,7 +42,7 @@ const getDepartment = asyncHandler(async (req, res) => {
 const createDepartment = asyncHandler(async (req, res) => {
   const { name, code, description, headOfDepartment } = req.body;
 
-  const existing = await Department.findOne({ where: { [require('sequelize').Op.or]: [{ name }, { code }] } });
+  const existing = await Department.findOne({ where: { [Op.or]: [{ name }, { code }] } });
   if (existing) {
     return res.status(409).json({ success: false, message: 'Department name or code already exists' });
   }
@@ -100,4 +103,4 @@ const deleteDepartment = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Department deactivated successfully' });
 });
 
-module.exports = { getDepartments, getDepartment, createDepartment, updateDepartment, deleteDepartment };
+export { getDepartments, getDepartment, createDepartment, updateDepartment, deleteDepartment };

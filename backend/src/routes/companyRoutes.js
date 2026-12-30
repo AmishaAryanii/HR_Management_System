@@ -1,9 +1,13 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getCompany, updateCompany, uploadLogo } from '../controllers/companyController.js';
+import express from 'express';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const { getCompany, updateCompany, uploadLogo } = require('../controllers/companyController');
-const multer = require('multer');
-const path = require('path');
 
 // Configure multer for logo upload
 const storage = multer.diskStorage({
@@ -26,4 +30,4 @@ router.get('/', getCompany);
 router.put('/', authenticate, authorize('admin'), updateCompany);
 router.post('/logo', authenticate, authorize('admin'), upload.single('logo'), uploadLogo);
 
-module.exports = router;
+export default router;

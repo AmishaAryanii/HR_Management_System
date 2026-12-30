@@ -1,9 +1,8 @@
-const {
-  Employee, User, Department, Designation, Attendance, Leave,
-  Payroll, Recruitment, Candidate, PerformanceReview, ActivityLog,
-  Sequelize
-} = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { Employee, User, Department, Designation, Attendance, Leave, Payroll, Recruitment, Candidate, PerformanceReview, ActivityLog, Sequelize } = db;
+
 const { Op, fn, col } = Sequelize;
 
 /**
@@ -379,7 +378,7 @@ const getPerformanceReport = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = {
+export {
   getOverview,
   getEmployeeReports,
   getAttendanceReport,

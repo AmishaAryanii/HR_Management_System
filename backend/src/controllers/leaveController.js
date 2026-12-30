@@ -1,6 +1,9 @@
-const { Leave, LeaveBalance, Employee, ActivityLog, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const { notifyUser, notifyMany } = require('../services/notify');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyUser, notifyMany } from '../services/notify.js';
+
+const { Leave, LeaveBalance, Employee, ActivityLog, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 const getLeaves = asyncHandler(async (req, res) => {
@@ -183,7 +186,7 @@ const approveByManager = asyncHandler(async (req, res) => {
 
   // Notify admin
   const admins = await Employee.findAll({
-    include: [{ model: require('../models').User, as: 'user', where: { role: 'admin', isActive: true } }]
+    include: [{ model: db.User, as: 'user', where: { role: 'admin', isActive: true } }]
   });
   const adminRecipients = [];
   for (const admin of admins) {
@@ -322,4 +325,4 @@ const getLeaveBalances = asyncHandler(async (req, res) => {
   res.json({ success: true, data: balance });
 });
 
-module.exports = { getLeaves, getLeave, applyLeave, approveByManager, approveByAdmin, rejectLeave, cancelLeave, getLeaveBalances };
+export { getLeaves, getLeave, applyLeave, approveByManager, approveByAdmin, rejectLeave, cancelLeave, getLeaveBalances };

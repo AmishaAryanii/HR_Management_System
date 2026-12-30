@@ -1,12 +1,9 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getJobs, getJob, createJob, updateJob, deleteJob, getCandidates, applyCandidate, updateCandidateStatus, getInterviews, scheduleInterview, updateInterview } from '../controllers/recruitmentController.js';
+import express from 'express';
+import upload from '../middleware/upload.js';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const upload = require('../middleware/upload');
-const {
-  getJobs, getJob, createJob, updateJob, deleteJob,
-  getCandidates, applyCandidate, updateCandidateStatus,
-  getInterviews, scheduleInterview, updateInterview
-} = require('../controllers/recruitmentController');
 
 // Job Posts
 router.get('/jobs', authenticate, getJobs);
@@ -25,4 +22,4 @@ router.get('/interviews', authenticate, getInterviews);
 router.post('/interviews', authenticate, authorize('admin'), scheduleInterview);
 router.put('/interviews/:id', authenticate, authorize('admin'), updateInterview);
 
-module.exports = router;
+export default router;

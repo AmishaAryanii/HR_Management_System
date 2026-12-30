@@ -1,5 +1,7 @@
-const { Notification, Employee, User } = require('../models');
-const { sendEmail } = require('./email');
+import db from '../models/index.js';
+import { sendEmail } from './email.js';
+
+const { Notification, Employee, User } = db;
 
 /**
  * Centralized notification helper.
@@ -215,4 +217,4 @@ function getEmailPrefKey(notificationType) {
   return mapping[notificationType] || 'emailNotifications';
 }
 
-module.exports = { notifyUser, notifyMany, buildEmailHtml };
+export { notifyUser, notifyMany, buildEmailHtml };

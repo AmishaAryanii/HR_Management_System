@@ -1,7 +1,11 @@
-const { Company, ActivityLog } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const path = require('path');
-const fs = require('fs');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const { Company, ActivityLog } = db;
 
 // Get company info (returns the first record, or creates a default one)
 const getCompany = asyncHandler(async (req, res) => {
@@ -71,4 +75,4 @@ const uploadLogo = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Logo uploaded successfully', data: { logo: logoPath } });
 });
 
-module.exports = { getCompany, updateCompany, uploadLogo };
+export { getCompany, updateCompany, uploadLogo };

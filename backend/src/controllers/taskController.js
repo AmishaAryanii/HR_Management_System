@@ -1,6 +1,9 @@
-const { Task, Employee, ActivityLog, Department, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const { notifyUser } = require('../services/notify');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyUser } from '../services/notify.js';
+
+const { Task, Employee, ActivityLog, Department, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 const getTasks = asyncHandler(async (req, res) => {
@@ -200,4 +203,4 @@ const deleteTask = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Task deleted' });
 });
 
-module.exports = { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask };
+export { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask };

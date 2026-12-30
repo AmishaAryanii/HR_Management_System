@@ -1,7 +1,8 @@
-const { sequelize } = require('../config/database');
-const { QueryTypes } = require('sequelize');
-const jwt = require('jsonwebtoken');
-const http = require('http');
+import { sequelize } from '../config/database.js';
+import { QueryTypes } from 'sequelize';
+import jwt from 'jsonwebtoken';
+import http from 'http';
+import db from '../models/index.js';
 
 async function main() {
   await sequelize.authenticate();
@@ -27,7 +28,7 @@ async function main() {
 
   // Test the API
   console.log('\n=== Testing Payroll API ===');
-  const User = require('../models').User;
+  const User = db.User;
   const user = await User.findOne({ where: { isActive: true }, order: [['role', 'ASC']] });
   if (!user) { console.log('No active user found'); process.exit(1); }
 

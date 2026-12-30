@@ -1,12 +1,15 @@
 #!/usr/bin/env node
+import { sequelize } from '../config/database.js';
+import db from '../models/index.js';
+import bcrypt from 'bcryptjs';
+
+const { User } = db;
+
 /**
  * Reset admin password
  * Usage: node scripts/resetAdmin.js [newPassword]
  * Default new password: admin123
  */
-const bcrypt = require('bcryptjs');
-const { sequelize } = require('../config/database');
-const { User } = require('../models');
 
 const newPassword = process.argv[2] || 'admin123';
 

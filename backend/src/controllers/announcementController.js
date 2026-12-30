@@ -1,6 +1,9 @@
-const { Announcement, Employee, Department, ActivityLog, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const { notifyMany } = require('../services/notify');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyMany } from '../services/notify.js';
+
+const { Announcement, Employee, Department, ActivityLog, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 /**
@@ -271,7 +274,7 @@ async function sendAnnouncementNotifications(announcement, title, content, type,
   }
 }
 
-module.exports = {
+export {
   getAnnouncements,
   getAnnouncement,
   createAnnouncement,

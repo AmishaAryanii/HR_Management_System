@@ -1,40 +1,44 @@
-const express = require("express");
-const cors = require("cors");
-const helmet = require("helmet");
-const morgan = require("morgan");
-const rateLimit = require("express-rate-limit");
-const path = require("path");
-
-require("dotenv").config();
+import 'dotenv/config';
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import rateLimit from "express-rate-limit";
+import path from "path";
+import { fileURLToPath } from 'url';
+import swaggerJsdoc from "swagger-jsdoc";
+import swaggerUi from "swagger-ui-express";
 
 // Database
-const { connectDB, sequelize } = require("./config/database");
+import { connectDB, sequelize } from "./config/database.js";
 
 // Load all models and associations
-require("./models");
+import "./models/index.js";
 
 // Error handling
-const { errorHandler, notFound } = require("./middleware/errorHandler");
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 // Import routes
-const authRoutes = require("./routes/authRoutes");
-const employeeRoutes = require("./routes/employeeRoutes");
-const departmentRoutes = require("./routes/departmentRoutes");
-const designationRoutes = require("./routes/designationRoutes");
-const attendanceRoutes = require("./routes/attendanceRoutes");
-const leaveRoutes = require("./routes/leaveRoutes");
-const payrollRoutes = require("./routes/payrollRoutes");
-const taskRoutes = require("./routes/taskRoutes");
-const announcementRoutes = require("./routes/announcementRoutes");
-const documentRoutes = require("./routes/documentRoutes");
-const recruitmentRoutes = require("./routes/recruitmentRoutes");
-const performanceRoutes = require("./routes/performanceRoutes");
-const dashboardRoutes = require("./routes/dashboardRoutes");
-const notificationRoutes = require("./routes/notificationRoutes");
-const notificationPreferencesRoutes = require("./routes/notificationPreferencesRoutes");
-const companyRoutes = require("./routes/companyRoutes");
-const reportRoutes = require("./routes/reportRoutes");
-const timesheetRoutes = require("./routes/timesheetRoutes");
+import authRoutes from "./routes/authRoutes.js";
+import employeeRoutes from "./routes/employeeRoutes.js";
+import departmentRoutes from "./routes/departmentRoutes.js";
+import designationRoutes from "./routes/designationRoutes.js";
+import attendanceRoutes from "./routes/attendanceRoutes.js";
+import leaveRoutes from "./routes/leaveRoutes.js";
+import payrollRoutes from "./routes/payrollRoutes.js";
+import taskRoutes from "./routes/taskRoutes.js";
+import announcementRoutes from "./routes/announcementRoutes.js";
+import documentRoutes from "./routes/documentRoutes.js";
+import recruitmentRoutes from "./routes/recruitmentRoutes.js";
+import performanceRoutes from "./routes/performanceRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
+import notificationPreferencesRoutes from "./routes/notificationPreferencesRoutes.js";
+import companyRoutes from "./routes/companyRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
+import timesheetRoutes from "./routes/timesheetRoutes.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 
@@ -164,8 +168,6 @@ app.get("/api/health", (req, res) => {
 // SWAGGER API DOCUMENTATION
 // ============================================
 
-const swaggerJsdoc = require("swagger-jsdoc");
-const swaggerUi = require("swagger-ui-express");
 
 const swaggerOptions = {
   definition: {
@@ -313,4 +315,4 @@ const startServer = async () => {
 
 startServer();
 
-module.exports = app;
+export default app;

@@ -1,5 +1,8 @@
-const { Employee, User, Department, Designation, Attendance, Leave, Payroll, Payslip, Task, Announcement, ActivityLog, PerformanceReview, LeaveBalance, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { Employee, User, Department, Designation, Attendance, Leave, Payroll, Payslip, Task, Announcement, ActivityLog, PerformanceReview, LeaveBalance, Sequelize } = db;
+
 const { Op, fn, col } = Sequelize;
 
 const getAdminDashboard = asyncHandler(async (req, res) => {
@@ -217,4 +220,4 @@ const getEmployeeDashboard = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { getAdminDashboard, getManagerDashboard, getEmployeeDashboard };
+export { getAdminDashboard, getManagerDashboard, getEmployeeDashboard };

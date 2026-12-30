@@ -1,13 +1,14 @@
-const { sequelize } = require('../config/database');
-const jwt = require('jsonwebtoken');
-const http = require('http');
+import { sequelize } from '../config/database.js';
+import jwt from 'jsonwebtoken';
+import http from 'http';
+import db from '../models/index.js';
 
 async function main() {
   await sequelize.authenticate();
   console.log('=== Full Payroll Workflow Test ===\n');
 
-  const User = require('../models').User;
-  const Employee = require('../models').Employee;
+  const User = db.User;
+  const Employee = db.Employee;
 
   const admin = await User.findOne({ where: { role: 'admin', isActive: true }, order: [['createdAt', 'ASC']] });
   if (!admin) { console.log('No admin found'); process.exit(1); }
