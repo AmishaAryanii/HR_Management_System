@@ -1,5 +1,7 @@
-const { User } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { User } = db;
 
 /**
  * GET /api/notifications/preferences
@@ -42,4 +44,4 @@ const updatePreferences = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Notification preferences updated', data: preferences });
 });
 
-module.exports = { getPreferences, updatePreferences };
+export { getPreferences, updatePreferences };

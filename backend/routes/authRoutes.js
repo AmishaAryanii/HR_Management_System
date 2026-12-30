@@ -1,11 +1,10 @@
-const express = require('express');
+import { authenticate } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { loginRules, changePasswordRules, forgotPasswordRules, resetPasswordRules } from '../validators/authValidator.js';
+import { login, refreshToken, logout, getMe, changePassword, forgotPassword, resetPassword } from '../controllers/authController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate } = require('../middleware/auth');
-const { validate } = require('../middleware/validate');
-const { loginRules, changePasswordRules, forgotPasswordRules, resetPasswordRules } = require('../validators/authValidator');
-const {
-  login, refreshToken, logout, getMe, changePassword, forgotPassword, resetPassword
-} = require('../controllers/authController');
 
 router.post('/login', validate(loginRules), login);
 router.post('/refresh', refreshToken);
@@ -15,4 +14,4 @@ router.post('/change-password', authenticate, validate(changePasswordRules), cha
 router.post('/forgot-password', validate(forgotPasswordRules), forgotPassword);
 router.post('/reset-password/:token', validate(resetPasswordRules), resetPassword);
 
-module.exports = router;
+export default router;

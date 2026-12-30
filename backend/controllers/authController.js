@@ -1,7 +1,10 @@
-const jwt = require('jsonwebtoken');
-const { User, Employee, ActivityLog } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const { sendEmail, resetEmailTemplate } = require('../services/email');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { sendEmail, resetEmailTemplate } from '../services/email.js';
+import jwt from 'jsonwebtoken';
+import { Op } from 'sequelize';
+
+const { User, Employee, ActivityLog } = db;
 
 // Generate access token
 const generateAccessToken = (user) => {
@@ -321,7 +324,7 @@ const resetPassword = asyncHandler(async (req, res) => {
   const user = await User.findOne({
     where: {
       resetPasswordToken: token,
-      resetPasswordExpires: { [require('sequelize').Op.gt]: new Date() }
+      resetPasswordExpires: { [Op.gt]: new Date() }
     }
   });
 
@@ -347,7 +350,7 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Password reset successful. Please login with your new password.' });
 });
 
-module.exports = {
+export {
   login,
   refreshToken,
   logout,

@@ -1,6 +1,9 @@
-const { Employee, User, Department, Designation, ActivityLog, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const { notifyUser } = require('../services/notify');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyUser } from '../services/notify.js';
+
+const { Employee, User, Department, Designation, ActivityLog, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 /**
@@ -444,7 +447,7 @@ const updateSelf = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Profile updated successfully', data: emp });
 });
 
-module.exports = {
+export {
   getEmployees,
   getEmployeesLite,
   getMyTeam,

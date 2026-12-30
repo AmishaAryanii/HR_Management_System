@@ -2,8 +2,9 @@
  * Rebuild payrolls and payslips tables with all required columns.
  * Run: node scripts/rebuild-payroll-schema.js
  */
-const { sequelize } = require('../config/database');
-const { QueryTypes } = require('sequelize');
+
+import { sequelize } from '../config/database.js';
+import { QueryTypes } from 'sequelize';
 
 async function columnExists(table, column) {
   const [rows] = await sequelize.query(

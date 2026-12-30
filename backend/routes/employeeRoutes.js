@@ -1,20 +1,9 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getEmployees, getEmployeesLite, getEmployee, createEmployee, updateEmployee, deleteEmployee, getEmployeeStats, updateUserRole, uploadProfilePhoto, updateSelf, getMyTeam } from '../controllers/employeeController.js';
+import express from 'express';
+import upload from '../middleware/upload.js';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const upload = require('../middleware/upload');
-const {
-  getEmployees,
-  getEmployeesLite,
-  getEmployee,
-  createEmployee,
-  updateEmployee,
-  deleteEmployee,
-  getEmployeeStats,
-  updateUserRole,
-  uploadProfilePhoto,
-  updateSelf,
-  getMyTeam
-} = require('../controllers/employeeController');
 
 router.get('/stats', authenticate, authorize('admin'), getEmployeeStats);
 router.get('/lite', authenticate, getEmployeesLite);
@@ -31,4 +20,4 @@ router.put('/:id/role', authenticate, authorize('admin'), updateUserRole);
 router.put('/:id', authenticate, authorize('admin'), upload.single('profilePhoto'), updateEmployee);
 router.delete('/:id', authenticate, authorize('admin'), deleteEmployee);
 
-module.exports = router;
+export default router;

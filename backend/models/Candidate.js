@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const Candidate = sequelize.define('Candidate', {
   id: {
@@ -96,4 +96,4 @@ Candidate.associate = (models) => {
   Candidate.hasMany(models.Interview, { foreignKey: 'candidateId', as: 'interviews' });
 };
 
-module.exports = Candidate;
+export default Candidate;

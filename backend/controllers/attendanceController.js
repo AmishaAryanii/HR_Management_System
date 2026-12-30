@@ -1,6 +1,9 @@
-const { Attendance, Employee, ActivityLog, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const { notifyUser } = require('../services/notify');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyUser } from '../services/notify.js';
+
+const { Attendance, Employee, ActivityLog, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 const getAttendances = asyncHandler(async (req, res) => {
@@ -260,4 +263,4 @@ const markAttendance = asyncHandler(async (req, res) => {
   res.json({ success: true, message: `Attendance ${created ? 'marked' : 'updated'} successfully`, data: attendance });
 });
 
-module.exports = { getAttendances, getAttendance, checkIn, checkOut, breakIn, breakOut, getMonthlyReport, markAttendance };
+export { getAttendances, getAttendance, checkIn, checkOut, breakIn, breakOut, getMonthlyReport, markAttendance };

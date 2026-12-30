@@ -1,10 +1,14 @@
-const { Payroll, Payslip, Employee, Attendance, ActivityLog, Sequelize, Company, User } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
-const PDFDocument = require('pdfkit');
-const path = require('path');
-const fs = require('fs');
-const { notifyUser } = require('../services/notify');
-const { sendEmail } = require('../services/email');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { notifyUser } from '../services/notify.js';
+import { sendEmail } from '../services/email.js';
+import PDFDocument from 'pdfkit';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const { Payroll, Payslip, Employee, Attendance, ActivityLog, Sequelize, Company, User } = db;
 
 const { Op } = Sequelize;
 
@@ -698,4 +702,4 @@ function numberToWords(num) {
   return result.trim() + ' Rupees';
 }
 
-module.exports = { getPayrolls, processPayroll, getPayslips, getPayslip, approvePayroll, markPaid, downloadPayslipPDF };
+export { getPayrolls, processPayroll, getPayslips, getPayslip, approvePayroll, markPaid, downloadPayslipPDF };

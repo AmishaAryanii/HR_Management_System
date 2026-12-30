@@ -1,5 +1,5 @@
-const { sequelize } = require('../config/database');
-const { QueryTypes } = require('sequelize');
+import { sequelize } from '../config/database.js';
+import { QueryTypes } from 'sequelize';
 
 async function main() {
   try {

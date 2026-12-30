@@ -1,4 +1,4 @@
-const { body } = require('express-validator');
+import { body } from 'express-validator';
 
 const createEmployeeRules = [
   body('firstName').trim().notEmpty().withMessage('First name is required'),
@@ -15,4 +15,4 @@ const updateEmployeeRules = [
   body('email').optional().isEmail().withMessage('Valid email is required').normalizeEmail()
 ];
 
-module.exports = { createEmployeeRules, updateEmployeeRules };
+export { createEmployeeRules, updateEmployeeRules };

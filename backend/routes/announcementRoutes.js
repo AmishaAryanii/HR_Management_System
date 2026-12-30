@@ -1,15 +1,8 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getAnnouncements, getAnnouncement, createAnnouncement, updateAnnouncement, deleteAnnouncement, publishAnnouncement, unpublishAnnouncement } from '../controllers/announcementController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const {
-  getAnnouncements,
-  getAnnouncement,
-  createAnnouncement,
-  updateAnnouncement,
-  deleteAnnouncement,
-  publishAnnouncement,
-  unpublishAnnouncement
-} = require('../controllers/announcementController');
 
 // All authenticated users can view announcements
 router.get('/', authenticate, getAnnouncements);
@@ -22,4 +15,4 @@ router.delete('/:id', authenticate, authorize('admin'), deleteAnnouncement);
 router.put('/:id/publish', authenticate, authorize('admin'), publishAnnouncement);
 router.put('/:id/unpublish', authenticate, authorize('admin'), unpublishAnnouncement);
 
-module.exports = router;
+export default router;

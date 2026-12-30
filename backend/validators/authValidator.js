@@ -1,4 +1,4 @@
-const { body } = require('express-validator');
+import { body } from 'express-validator';
 
 const loginRules = [
   body('email')
@@ -29,4 +29,4 @@ const resetPasswordRules = [
     .isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
 ];
 
-module.exports = { loginRules, changePasswordRules, forgotPasswordRules, resetPasswordRules };
+export { loginRules, changePasswordRules, forgotPasswordRules, resetPasswordRules };

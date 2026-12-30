@@ -1,5 +1,7 @@
-const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+import db from '../models/index.js';
+import jwt from 'jsonwebtoken';
+
+const { User } = db;
 
 /**
  * Verify JWT token from Authorization header
@@ -110,4 +112,4 @@ const optionalAuth = async (req, res, next) => {
   next();
 };
 
-module.exports = { authenticate, authorize, optionalAuth };
+export { authenticate, authorize, optionalAuth };

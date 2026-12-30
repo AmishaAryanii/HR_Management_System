@@ -1,5 +1,8 @@
-const { Designation, Department, Employee, ActivityLog, Sequelize } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { Designation, Department, Employee, ActivityLog, Sequelize } = db;
+
 const { Op } = Sequelize;
 
 const getDesignations = asyncHandler(async (req, res) => {
@@ -59,4 +62,4 @@ const deleteDesignation = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Designation deactivated' });
 });
 
-module.exports = { getDesignations, getDesignation, createDesignation, updateDesignation, deleteDesignation };
+export { getDesignations, getDesignation, createDesignation, updateDesignation, deleteDesignation };

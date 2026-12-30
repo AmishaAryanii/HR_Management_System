@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const Notification = sequelize.define('Notification', {
   id: {
@@ -71,4 +71,4 @@ Notification.associate = (models) => {
   Notification.belongsTo(models.Employee, { foreignKey: 'employeeId', as: 'employee' });
 };
 
-module.exports = Notification;
+export default Notification;

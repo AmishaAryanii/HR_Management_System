@@ -2,8 +2,9 @@
  * Updates the notifications.type ENUM to include all new types.
  * Run: node scripts/update-notification-enum.js
  */
-const { sequelize } = require('../config/database');
-const { QueryTypes } = require('sequelize');
+
+import { sequelize } from '../config/database.js';
+import { QueryTypes } from 'sequelize';
 
 async function main() {
   await sequelize.authenticate();

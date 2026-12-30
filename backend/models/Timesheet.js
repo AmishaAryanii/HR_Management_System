@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const Timesheet = sequelize.define('Timesheet', {
   id: {
@@ -52,4 +52,4 @@ Timesheet.associate = (models) => {
   Timesheet.belongsTo(models.Employee, { foreignKey: 'reviewedBy', as: 'reviewer' });
 };
 
-module.exports = Timesheet;
+export default Timesheet;

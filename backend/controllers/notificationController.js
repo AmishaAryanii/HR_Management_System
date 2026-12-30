@@ -1,5 +1,7 @@
-const { Notification } = require('../models');
-const { asyncHandler } = require('../middleware/errorHandler');
+import db from '../models/index.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+
+const { Notification } = db;
 
 const getNotifications = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20, isRead } = req.query;
@@ -38,4 +40,4 @@ const deleteNotification = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Notification deleted' });
 });
 
-module.exports = { getNotifications, markAsRead, markAllAsRead, deleteNotification };
+export { getNotifications, markAsRead, markAllAsRead, deleteNotification };

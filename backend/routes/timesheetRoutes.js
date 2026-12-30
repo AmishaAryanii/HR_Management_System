@@ -1,7 +1,8 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getTimesheets, createTimesheet, updateTimesheetStatus, deleteTimesheet } from '../controllers/timesheetController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const { getTimesheets, createTimesheet, updateTimesheetStatus, deleteTimesheet } = require('../controllers/timesheetController');
 
 router.use(authenticate);
 
@@ -10,4 +11,4 @@ router.post('/', createTimesheet);
 router.put('/:id/status', authorize('admin', 'manager'), updateTimesheetStatus);
 router.delete('/:id', authorize('admin', 'manager'), deleteTimesheet);
 
-module.exports = router;
+export default router;

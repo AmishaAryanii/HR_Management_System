@@ -1,5 +1,5 @@
-const { DataTypes } = require('sequelize');
-const { sequelize } = require('../config/database');
+import { DataTypes } from 'sequelize';
+import { sequelize } from '../config/database.js';
 
 const PerformanceReview = sequelize.define('PerformanceReview', {
   id: {
@@ -104,4 +104,4 @@ PerformanceReview.associate = (models) => {
   PerformanceReview.belongsTo(models.Employee, { foreignKey: 'reviewerId', as: 'reviewer' });
 };
 
-module.exports = PerformanceReview;
+export default PerformanceReview;

@@ -1,13 +1,15 @@
-const { sequelize } = require('../config/database');
-const jwt = require('jsonwebtoken');
-const http = require('http');
+import { sequelize } from '../config/database.js';
+import jwt from 'jsonwebtoken';
+import http from 'http';
+import { Op } from 'sequelize';
+import db from '../models/index.js';
 
 async function main() {
   await sequelize.authenticate();
   console.log('=== Testing All Payroll Endpoints ===\n');
 
-  const User = require('../models').User;
-  const Employee = require('../models').Employee;
+  const User = db.User;
+  const Employee = db.Employee;
 
   const admin = await User.findOne({ where: { role: 'admin', isActive: true } });
   if (!admin) { console.log('No admin user found'); process.exit(1); }
@@ -15,7 +17,7 @@ async function main() {
   const token = jwt.sign({ id: admin.id, role: admin.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
   console.log('Testing as:', admin.email, '(' + admin.role + ')');
 
-  const emp = await Employee.findOne({ where: { userId: { [require('sequelize').Op.ne]: admin.id } } });
+  const emp = await Employee.findOne({ where: { userId: { [Op.ne]: admin.id } } });
   if (!emp) { console.log('No employee found for payroll test'); process.exit(1); }
   console.log('Target employee:', emp.firstName, emp.lastName, '(ID:', emp.id, ')\n');
 

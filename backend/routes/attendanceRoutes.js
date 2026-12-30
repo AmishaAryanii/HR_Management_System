@@ -1,9 +1,8 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getAttendances, getAttendance, checkIn, checkOut, breakIn, breakOut, getMonthlyReport, markAttendance } from '../controllers/attendanceController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const {
-  getAttendances, getAttendance, checkIn, checkOut, breakIn, breakOut, getMonthlyReport, markAttendance
-} = require('../controllers/attendanceController');
 
 router.get('/', authenticate, getAttendances);
 router.get('/monthly', authenticate, getMonthlyReport);
@@ -14,4 +13,4 @@ router.post('/break-in', authenticate, breakIn);
 router.post('/break-out', authenticate, breakOut);
 router.post('/mark', authenticate, authorize('admin'), markAttendance);
 
-module.exports = router;
+export default router;

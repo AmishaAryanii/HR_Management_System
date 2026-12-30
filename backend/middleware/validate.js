@@ -1,4 +1,4 @@
-const { validationResult } = require('express-validator');
+import { validationResult } from 'express-validator';
 
 /**
  * Middleware that runs validation rules and returns errors if any
@@ -24,4 +24,4 @@ const validate = (rules) => {
   ];
 };
 
-module.exports = { validate };
+export { validate };

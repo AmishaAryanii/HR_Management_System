@@ -1,7 +1,9 @@
-const { Document, Employee, ActivityLog } = require("../models");
-const { asyncHandler } = require("../middleware/errorHandler");
-const path = require("path");
-const fs = require("fs");
+import db from "../models/index.js";
+import { asyncHandler } from "../middleware/errorHandler.js";
+import path from "path";
+import fs from "fs";
+
+const { Document, Employee, ActivityLog } = db;
 
 const getDocuments = asyncHandler(async (req, res) => {
   const {
@@ -29,7 +31,7 @@ const getDocuments = asyncHandler(async (req, res) => {
       });
       const subIds = subordinates.map((s) => s.id);
       subIds.push(emp.id); // include manager's own docs
-      where.employeeId = { [require("../models").Sequelize.Op.in]: subIds };
+      where.employeeId = { [db.Sequelize.Op.in]: subIds };
     }
   }
 
@@ -203,11 +205,11 @@ const deleteDocument = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Document deleted" });
 });
 
-module.exports = {
+export {
   getDocuments,
   getDocument,
   uploadDocument,
   verifyDocument,
   downloadDocument,
-  deleteDocument,
+  deleteDocument
 };

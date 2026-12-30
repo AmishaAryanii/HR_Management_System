@@ -1,10 +1,11 @@
-const express = require('express');
+import { authenticate, authorize } from '../middleware/auth.js';
+import { getAdminDashboard, getManagerDashboard, getEmployeeDashboard } from '../controllers/dashboardController.js';
+import express from 'express';
+
 const router = express.Router();
-const { authenticate, authorize } = require('../middleware/auth');
-const { getAdminDashboard, getManagerDashboard, getEmployeeDashboard } = require('../controllers/dashboardController');
 
 router.get('/admin', authenticate, authorize('admin'), getAdminDashboard);
 router.get('/manager', authenticate, authorize('manager', 'admin'), getManagerDashboard);
 router.get('/employee', authenticate, getEmployeeDashboard);
 
-module.exports = router;
+export default router;
