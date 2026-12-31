@@ -41,6 +41,7 @@ import timesheetRoutes from "./routes/timesheetRoutes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
+app.set("trust proxy", 1);
 
 // ============================================
 // SECURITY MIDDLEWARE
@@ -262,9 +263,9 @@ const startServer = async () => {
     console.log("Database connection verified.");
 
     // 2. Automatically create missing tables
-    await sequelize.sync();
+    // await sequelize.sync();
 
-    console.log("All HRMS tables synced successfully.");
+    // console.log("All HRMS tables synced successfully.");
 
     // 3. Start server
     const tryListen = (port) => {
