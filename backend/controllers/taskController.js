@@ -55,7 +55,13 @@ const getTasks = asyncHandler(async (req, res) => {
 });
 
 const getTask = asyncHandler(async (req, res) => {
-  const task = await Task.findByPk(req.params.id, { include: [{ association: 'assignee' }, { association: 'assigner' }, { association: 'department' }] });
+  const task = await Task.findByPk(req.params.id, {
+  include: [
+    { association: 'assignee', attributes: ['id', 'firstName', 'lastName', 'employeeId'] },
+    { association: 'assigner', attributes: ['id', 'firstName', 'lastName', 'employeeId'] },
+    { association: 'department', attributes: ['id', 'name'] },
+  ],
+});
   if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
   // Role-based scoping
