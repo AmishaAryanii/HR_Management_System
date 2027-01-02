@@ -4,9 +4,16 @@ import { notifyUser } from '../services/notify.js';
 
 const { Task, Employee, ActivityLog, Department, Sequelize } = db;
 const EMPLOYEE_STATUSES = ['in_progress', 'completed'];
-
+const EDITABLE_FIELDS = ['title', 'description', 'priority', 'dueDate', 'assignedTo', 'departmentId'];
 const { Op } = Sequelize;
 
+const getVisibleIds = async (user) => {
+  const emp = await Employee.findOne({ where: { userId: user.id } });
+  if (!emp) return [];
+  if (user.role !== 'manager') return [emp.id];
+  const team = await Employee.findAll({ where: { reportingManagerId: emp.id }, attributes: ['id'] });
+  return [emp.id, ...team.map((m) => m.id)];
+};
 const getTasks = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20, status, priority, assignedTo, assignedBy, departmentId, search } = req.query;
   const offset = (page - 1) * limit;
@@ -19,26 +26,12 @@ const getTasks = asyncHandler(async (req, res) => {
   if (departmentId) where.departmentId = departmentId;
   if (search) where.title = { [Op.like]: `%${search}%` };
 
-  // Role-based
-  if (req.user.role === 'employee') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (emp) where.assignedTo = emp.id;
-  } else if (req.user.role === 'manager') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (emp) {
-      const subordinates = await Employee.findAll({ where: { reportingManagerId: emp.id }, attributes: ['id'] });
-      const subIds = subordinates.map(s => s.id);
-      // Team view: only subordinates by default
-      // If a specific assignedTo is requested and is a subordinate OR the manager themself, use it directly
-      if (assignedTo && (subIds.includes(parseInt(assignedTo)) || parseInt(assignedTo) === emp.id)) {
-        where.assignedTo = parseInt(assignedTo);
-      } else if (subIds.length > 0) {
-        where.assignedTo = { [Op.in]: subIds };
-      } else {
-        return res.json({ success: true, data: [], pagination: { total: 0, page: parseInt(page), limit: parseInt(limit), totalPages: 0 } });
-      }
-    }
+    if (req.user.role !== 'admin') {
+    const ids = await getVisibleIds(req.user);
+    where[Op.and] = [{ [Op.or]: [{ assignedTo: ids }, { assignedBy: ids }] }];
   }
+
+
 
   const { count, rows } = await Task.findAndCountAll({
     where,
@@ -65,19 +58,9 @@ const getTask = asyncHandler(async (req, res) => {
 });
   if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
 
-  // Role-based scoping
-  if (req.user.role === 'employee') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (!emp || task.assignedTo !== emp.id) {
-      return res.status(403).json({ success: false, message: 'Not authorized to view this task' });
-    }
-  } else if (req.user.role === 'manager') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (!emp) return res.status(404).json({ success: false, message: 'Employee not found' });
-    const subordinates = await Employee.findAll({ where: { reportingManagerId: emp.id }, attributes: ['id'] });
-    const subIds = subordinates.map(s => s.id);
-    // Allow if it's their own task or one of their subordinates'
-    if (task.assignedTo !== emp.id && !subIds.includes(task.assignedTo)) {
+  if (req.user.role !== 'admin') {
+    const ids = await getVisibleIds(req.user);
+    if (!ids.includes(task.assignedTo) && !ids.includes(task.assignedBy)) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this task' });
     }
   }
@@ -89,31 +72,39 @@ const createTask = asyncHandler(async (req, res) => {
   const emp = await Employee.findOne({ where: { userId: req.user.id } });
   if (!emp) return res.status(404).json({ success: false, message: 'Employee not found' });
 
-  const { title, description, priority, assignedTo, dueDate, category } = req.body;
+  const { title, description, priority, dueDate, category } = req.body;
+  let { assignedTo } = req.body;
 
-  // Admin cannot assign tasks to themselves
-  if (req.user.role === 'admin') {
-    if (assignedTo && parseInt(assignedTo) === emp.id) {
-      return res.status(400).json({ success: false, message: 'Admin cannot assign tasks to themselves. Please assign to another employee.' });
+  // Employee assign nahi kar sakta: ticket manager ya admin ke paas jayega
+  if (req.user.role === 'employee') {
+    assignedTo = emp.reportingManagerId;
+    if (!assignedTo) {
+      const admin = await Employee.findOne({ include: [{ association: 'user', where: { role: 'admin' } }] });
+      assignedTo = admin?.id;
     }
+  }
+
+  if (!assignedTo) return res.status(400).json({ success: false, message: 'Assignee required' });
+
+  if (req.user.role === 'admin' && Number(assignedTo) === emp.id) {
+    return res.status(400).json({ success: false, message: 'Admin cannot assign tasks to themselves. Please assign to another employee.' });
   }
 
   const task = await Task.create({ title, description, priority, assignedTo, dueDate, category, assignedBy: emp.id, departmentId: emp.departmentId });
 
-  // Notify assignee
   const assignee = await Employee.findByPk(assignedTo, { include: [{ association: 'user' }] });
   if (assignee?.user) {
     await notifyUser({
       userId: assignee.user.id,
       employeeId: assignee.id,
       type: 'task_assigned',
-      title: 'New Task Assigned',
+      title: 'New Ticket Assigned',
       message: `You have been assigned: ${title}`,
-      actionUrl: `/tasks/${task.id}`
+      actionUrl: `/tasks/${task.id}`,
     });
   }
 
-  res.status(201).json({ success: true, message: 'Task created successfully', data: task });
+  res.status(201).json({ success: true, message: 'Ticket created successfully', data: task });
 });
 
 const updateTask = asyncHandler(async (req, res) => {
@@ -138,7 +129,11 @@ const updateTask = asyncHandler(async (req, res) => {
   }
   // Admin can update any task
 
-  await task.update(req.body);
+const data = {};
+for (const field of EDITABLE_FIELDS) {
+  if (___ !== undefined) data[field] = ___;
+}
+await task.update(___);
   res.json({ success: true, message: 'Task updated', data: task });
 });
 
