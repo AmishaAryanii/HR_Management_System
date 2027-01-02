@@ -3,6 +3,7 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 import { notifyUser } from '../services/notify.js';
 
 const { Task, Employee, ActivityLog, Department, Sequelize } = db;
+const EMPLOYEE_STATUSES = ['in_progress', 'completed'];
 
 const { Op } = Sequelize;
 
@@ -164,6 +165,12 @@ const updateTaskStatus = asyncHandler(async (req, res) => {
   }
 
   const { status, progress } = req.body;
+  if(req.user.role == 'employee' && !EMPLOYEE_STATUSES.includes(status)){
+     return res.status(403).json({
+    success: false,
+    message: 'You are not allowed to set this status',
+  });
+  } 
   const updateData = { status };
   if (progress !== undefined) updateData.progress = progress;
   if (status === 'completed') { updateData.completedAt = new Date(); }
