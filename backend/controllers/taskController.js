@@ -3,10 +3,29 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 import { notifyUser } from '../services/notify.js';
 
 const { Task, Employee, ActivityLog, Department, Sequelize } = db;
-const EMPLOYEE_STATUSES = ['in_progress', 'completed'];
-const EDITABLE_FIELDS = ['title', 'description', 'priority', 'dueDate', 'assignedTo', 'departmentId'];
+
 const { Op } = Sequelize;
 
+const PEOPLE = ['id', 'firstName', 'lastName', 'employeeId'];
+const include = [
+  { association: 'assignee', attributes: PEOPLE },
+  { association: 'assigner', attributes: PEOPLE },
+  { association: 'department', attributes: ['id', 'name'] },
+];
+const EDITABLE_FIELDS = ['title', 'description', 'priority', 'dueDate', 'category', 'departmentId'];
+const EMPLOYEE_STATUSES = ['in_progress', 'completed'];
+const NEXT_STATUS = {
+  assigned: ['in_progress', 'cancelled'],
+  in_progress: ['completed', 'cancelled'],
+  completed: ['verified', 'in_progress'],
+  verified: ['closed', 'in_progress'],
+  closed: ['in_progress'],
+  cancelled: [],
+};
+
+const fail = (res, code, message) => res.status(code).json({ success: false, message });
+
+// employee: khud, manager: khud + team
 const getVisibleIds = async (user) => {
   const emp = await Employee.findOne({ where: { userId: user.id } });
   if (!emp) return [];
@@ -14,191 +33,169 @@ const getVisibleIds = async (user) => {
   const team = await Employee.findAll({ where: { reportingManagerId: emp.id }, attributes: ['id'] });
   return [emp.id, ...team.map((m) => m.id)];
 };
-const getTasks = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 20, status, priority, assignedTo, assignedBy, departmentId, search } = req.query;
-  const offset = (page - 1) * limit;
-  const where = {};
 
-  if (status) where.status = status;
-  if (priority) where.priority = priority;
-  if (assignedTo) where.assignedTo = assignedTo;
-  if (assignedBy) where.assignedBy = assignedBy;
-  if (departmentId) where.departmentId = departmentId;
+const canSee = (user, task, ids) =>
+  user.role === 'admin' || ids.includes(task.assignedTo) || ids.includes(task.assignedBy);
+
+const notify = async (employeeId, type, title, message, taskId) => {
+  const emp = await Employee.findByPk(employeeId, { include: [{ association: 'user' }] });
+  if (emp?.user) {
+    await notifyUser({ userId: emp.user.id, employeeId: emp.id, type, title, message, actionUrl: `/tasks/${taskId}` });
+  }
+};
+
+const getTasks = asyncHandler(async (req, res) => {
+  const { page = 1, limit = 20, status, priority, type, assignedTo, assignedBy, departmentId, search } = req.query;
+  const where = {};
+  for (const [key, value] of Object.entries({ status, priority, type, assignedTo, assignedBy, departmentId })) {
+    if (value) where[key] = value;
+  }
   if (search) where.title = { [Op.like]: `%${search}%` };
 
-    if (req.user.role !== 'admin') {
+  if (req.user.role !== 'admin') {
     const ids = await getVisibleIds(req.user);
     where[Op.and] = [{ [Op.or]: [{ assignedTo: ids }, { assignedBy: ids }] }];
   }
 
-
-
   const { count, rows } = await Task.findAndCountAll({
     where,
-    include: [
-      { model: Employee, as: 'assignee', attributes: ['id', 'firstName', 'lastName', 'employeeId'] },
-      { model: Employee, as: 'assigner', attributes: ['id', 'firstName', 'lastName', 'employeeId'] },
-      { model: Department, as: 'department', attributes: ['id', 'name'] }
-    ],
+    include,
     order: [['createdAt', 'DESC']],
-    limit: parseInt(limit),
-    offset: parseInt(offset)
+    limit: Number(limit),
+    offset: (page - 1) * limit,
   });
 
-  res.json({ success: true, data: rows, pagination: { total: count, page: parseInt(page), limit: parseInt(limit), totalPages: Math.ceil(count / limit) } });
+  res.json({
+    success: true,
+    data: rows,
+    pagination: { total: count, page: Number(page), limit: Number(limit), totalPages: Math.ceil(count / limit) },
+  });
 });
 
 const getTask = asyncHandler(async (req, res) => {
   const task = await Task.findByPk(req.params.id, {
-  include: [
-    { association: 'assignee', attributes: ['id', 'firstName', 'lastName', 'employeeId'] },
-    { association: 'assigner', attributes: ['id', 'firstName', 'lastName', 'employeeId'] },
-    { association: 'department', attributes: ['id', 'name'] },
-  ],
-});
-  if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
-
-  if (req.user.role !== 'admin') {
-    const ids = await getVisibleIds(req.user);
-    if (!ids.includes(task.assignedTo) && !ids.includes(task.assignedBy)) {
-      return res.status(403).json({ success: false, message: 'Not authorized to view this task' });
-    }
-  }
-
+    include: [...include, { association: 'tickets', include: [{ association: 'assignee', attributes: PEOPLE }] }],
+  });
+  if (!task) return fail(res, 404, 'Ticket not found');
+  if (!canSee(req.user, task, await getVisibleIds(req.user))) return fail(res, 403, 'Not authorized to view this ticket');
   res.json({ success: true, data: task });
 });
 
 const createTask = asyncHandler(async (req, res) => {
   const emp = await Employee.findOne({ where: { userId: req.user.id } });
-  if (!emp) return res.status(404).json({ success: false, message: 'Employee not found' });
+  if (!emp) return fail(res, 404, 'Employee not found');
 
-  const { title, description, priority, dueDate, category } = req.body;
+  const { title, description, priority, dueDate, category, parentTaskId } = req.body;
   let { assignedTo } = req.body;
+  const { role } = req.user;
+  const type = role === 'employee' || req.body.type === 'ticket' ? 'ticket' : 'task';
+  const ids = await getVisibleIds(req.user);
 
-  // Employee assign nahi kar sakta: ticket manager ya admin ke paas jayega
-  if (req.user.role === 'employee') {
-    assignedTo = emp.reportingManagerId;
+  if (!title?.trim()) return fail(res, 400, 'Title required');
+
+  if (parentTaskId) {
+    const parent = await Task.findByPk(parentTaskId);
+    if (!parent || !canSee(req.user, parent, ids)) return fail(res, 403, 'Invalid parent task');
+  }
+
+  // Ticket: employee ka manager ko, manager ka admin ko
+  if (type === 'ticket' && role !== 'admin') {
+    assignedTo = role === 'employee' ? emp.reportingManagerId : null;
     if (!assignedTo) {
       const admin = await Employee.findOne({ include: [{ association: 'user', where: { role: 'admin' } }] });
       assignedTo = admin?.id;
     }
   }
 
-  if (!assignedTo) return res.status(400).json({ success: false, message: 'Assignee required' });
-
-  if (req.user.role === 'admin' && Number(assignedTo) === emp.id) {
-    return res.status(400).json({ success: false, message: 'Admin cannot assign tasks to themselves. Please assign to another employee.' });
+  if (!assignedTo || !(await Employee.findByPk(assignedTo))) return fail(res, 400, 'Valid assignee required');
+  if (type === 'task' && role === 'manager' && !ids.includes(Number(assignedTo))) {
+    return fail(res, 403, 'Assign only within your team');
+  }
+  if (type === 'task' && role === 'admin' && Number(assignedTo) === emp.id) {
+    return fail(res, 400, 'Admin cannot assign tasks to themselves');
   }
 
-  const task = await Task.create({ title, description, priority, assignedTo, dueDate, category, assignedBy: emp.id, departmentId: emp.departmentId });
+  const task = await Task.create({
+    title, description, priority, category, type, assignedTo,
+    parentTaskId: parentTaskId || null,
+    dueDate: role === 'employee' ? null : dueDate || null,
+    assignedBy: emp.id,
+    departmentId: emp.departmentId,
+  });
 
-  const assignee = await Employee.findByPk(assignedTo, { include: [{ association: 'user' }] });
-  if (assignee?.user) {
-    await notifyUser({
-      userId: assignee.user.id,
-      employeeId: assignee.id,
-      type: 'task_assigned',
-      title: 'New Ticket Assigned',
-      message: `You have been assigned: ${title}`,
-      actionUrl: `/tasks/${task.id}`,
-    });
-  }
-
-  res.status(201).json({ success: true, message: 'Ticket created successfully', data: task });
+  await notify(task.assignedTo, 'task_assigned', `New ${type} assigned`, `You have been assigned: ${title}`, task.id);
+  res.status(201).json({ success: true, message: `${type === 'ticket' ? 'Ticket' : 'Task'} created successfully`, data: task });
 });
 
 const updateTask = asyncHandler(async (req, res) => {
   const task = await Task.findByPk(req.params.id);
-  if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+  if (!task) return fail(res, 404, 'Ticket not found');
+  if (!canSee(req.user, task, await getVisibleIds(req.user))) return fail(res, 403, 'Not authorized to update this ticket');
 
-  // Role-based authorization for task update
-  if (req.user.role === 'employee') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (!emp || task.assignedTo !== emp.id) {
-      return res.status(403).json({ success: false, message: 'Not authorized to update this task' });
-    }
-  } else if (req.user.role === 'manager') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (emp) {
-      const subordinates = await Employee.findAll({ where: { reportingManagerId: emp.id }, attributes: ['id'] });
-      const subIds = subordinates.map(s => s.id);
-      if (task.assignedTo !== emp.id && task.assignedBy !== emp.id && !subIds.includes(task.assignedTo) && !subIds.includes(task.assignedBy)) {
-        return res.status(403).json({ success: false, message: 'Not authorized to update this task' });
-      }
-    }
+  const data = {};
+  for (const field of EDITABLE_FIELDS) {
+    if (req.body[field] !== undefined) data[field] = req.body[field];
   }
-  // Admin can update any task
+  await task.update(data);
+  res.json({ success: true, message: 'Ticket updated', data: task });
+});
 
-const data = {};
-for (const field of EDITABLE_FIELDS) {
-  if (___ !== undefined) data[field] = ___;
-}
-await task.update(___);
-  res.json({ success: true, message: 'Task updated', data: task });
+const assignTask = asyncHandler(async (req, res) => {
+  const task = await Task.findByPk(req.params.id);
+  if (!task) return fail(res, 404, 'Ticket not found');
+
+  const assignee = await Employee.findByPk(req.body.assignedTo || 0);
+  if (!assignee) return fail(res, 400, 'Employee not found');
+
+  if (req.user.role === 'manager') {
+    const ids = await getVisibleIds(req.user);
+    if (!canSee(req.user, task, ids) || !ids.includes(assignee.id)) return fail(res, 403, 'You can assign only within your team');
+  }
+  if (['verified', 'closed', 'cancelled'].includes(task.status)) return fail(res, 400, 'This ticket is already finished');
+
+  await task.update({ assignedTo: assignee.id, status: 'assigned', progress: 0, completedAt: null });
+  await notify(assignee.id, 'task_assigned', 'Ticket assigned', `You have been assigned: ${task.title}`, task.id);
+  res.json({ success: true, message: 'Ticket assigned', data: task });
 });
 
 const updateTaskStatus = asyncHandler(async (req, res) => {
   const task = await Task.findByPk(req.params.id);
-  if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+  if (!task) return fail(res, 404, 'Ticket not found');
 
-  // Role-based authorization for task status update
-  // Employees can only update their own tasks, managers can update team tasks, admins can update any
-  if (req.user.role === 'employee') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (!emp || task.assignedTo !== emp.id) {
-      return res.status(403).json({ success: false, message: 'Not authorized to update this task status' });
-    }
-  } else if (req.user.role === 'manager') {
-    const emp = await Employee.findOne({ where: { userId: req.user.id } });
-    if (emp) {
-      const subordinates = await Employee.findAll({ where: { reportingManagerId: emp.id }, attributes: ['id'] });
-      const subIds = subordinates.map(s => s.id);
-      if (task.assignedTo !== emp.id && !subIds.includes(task.assignedTo)) {
-        return res.status(403).json({ success: false, message: 'Not authorized to update this task status' });
-      }
-    }
+  const { role } = req.user;
+  const emp = await Employee.findOne({ where: { userId: req.user.id } });
+  const isAssignee = Boolean(emp) && task.assignedTo === emp.id;
+
+  if (role === 'employee' && !isAssignee) return fail(res, 403, 'Not authorized to update this ticket');
+  if (role === 'manager' && !canSee(req.user, task, await getVisibleIds(req.user))) {
+    return fail(res, 403, 'Not authorized to update this ticket');
   }
 
   const { status, progress } = req.body;
-  if(req.user.role == 'employee' && !EMPLOYEE_STATUSES.includes(status)){
-     return res.status(403).json({
-    success: false,
-    message: 'You are not allowed to set this status',
-  });
-  } 
-  const updateData = { status };
-  if (progress !== undefined) updateData.progress = progress;
-  if (status === 'completed') { updateData.completedAt = new Date(); }
-  if (status === 'verified') { updateData.verifiedBy = req.user.id; updateData.verifiedAt = new Date(); }
-  if (progress === 100) { updateData.status = 'completed'; updateData.completedAt = new Date(); }
+  const next = Number(progress) === 100 ? 'completed' : status || task.status;
 
-  await task.update(updateData);
+  if (next !== task.status) {
+    if (!NEXT_STATUS[task.status].includes(next)) return fail(res, 400, `Cannot change ${task.status} to ${next}`);
+    // Assignee (admin ke alawa) apna kaam khud verify ya reopen nahi kar sakta
+    const limited = role === 'employee' || (role !== 'admin' && isAssignee);
+    const reopening = ['verified', 'closed'].includes(task.status);
+    if (limited && (!EMPLOYEE_STATUSES.includes(next) || reopening)) return fail(res, 403, 'You are not allowed to set this status');
+  }
 
-  // Notifications based on status changes
-  if (task.status === 'completed') {
-    const assigner = await Employee.findByPk(task.assignedBy, { include: [{ association: 'user' }] });
-    if (assigner?.user) {
-      await notifyUser({
-        userId: assigner.user.id,
-        employeeId: assigner.id,
-        type: 'task_completed',
-        title: 'Task Completed',
-        message: `Task "${task.title}" has been marked as completed`,
-        actionUrl: `/tasks/${task.id}`
-      });
-    }
-  } else if (task.status === 'verified') {
-    const assignee = await Employee.findByPk(task.assignedTo, { include: [{ association: 'user' }] });
-    if (assignee?.user) {
-      await notifyUser({
-        userId: assignee.user.id,
-        employeeId: assignee.id,
-        type: 'task_completed',
-        title: 'Task Verified',
-        message: `Task "${task.title}" has been verified and closed.`,
-        actionUrl: `/tasks/${task.id}`
-      });
-    }
+  const data = { status: next };
+  if (progress !== undefined) data.progress = progress;
+  if (next !== task.status) {
+    if (next === 'completed') data.completedAt = new Date();
+    if (next === 'verified') { data.verifiedBy = req.user.id; data.verifiedAt = new Date(); }
+    if (next === 'in_progress') { data.completedAt = null; data.verifiedBy = null; data.verifiedAt = null; }
+  }
+  const changed = next !== task.status;
+  await task.update(data);
+
+  if (changed && next === 'completed') {
+    await notify(task.assignedBy, 'task_completed', 'Work completed', `"${task.title}" has been marked as completed`, task.id);
+  } else if (changed && next === 'verified') {
+    await notify(task.assignedTo, 'task_completed', 'Work verified', `"${task.title}" has been verified`, task.id);
   }
 
   res.json({ success: true, message: 'Task status updated', data: task });
@@ -211,38 +208,4 @@ const deleteTask = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Task deleted' });
 });
 
-const assignTask = asyncHandler(async (req, res) => {
-  const task = await Task.findByPk(req.params.id);
-  if (!task) return res.status(404).json({ success: false, message: 'Ticket not found' });
-
-  const assignee = await Employee.findByPk(req.body.assignedTo || 0, { include: [{ association: 'user' }] });
-  if (!assignee) return res.status(400).json({ success: false, message: 'Employee not found' });
-
-  if (req.user.role === 'manager') {
-    const ids = await getVisibleIds(req.user);
-    const ownTicket = ids.includes(task.assignedTo) || ids.includes(task.assignedBy);
-    if (!ownTicket || !ids.includes(assignee.id)) {
-      return res.status(403).json({ success: false, message: 'You can assign only within your team' });
-    }
-  }
-
-  if (['verified', 'closed', 'cancelled'].includes(task.status)) {
-    return res.status(400).json({ success: false, message: 'This ticket is already finished' });
-  }
-
-  await task.update({ assignedTo: assignee.id, status: 'assigned', progress: 0, completedAt: null });
-
-  if (assignee.user) {
-    await notifyUser({
-      userId: assignee.user.id,
-      employeeId: assignee.id,
-      type: 'task_assigned',
-      title: 'Ticket Assigned',
-      message: `You have been assigned: ${task.title}`,
-      actionUrl: `/tasks/${task.id}`,
-    });
-  }
-
-  res.json({ success: true, message: 'Ticket assigned', data: task });
-});
-export { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask ,assignTask};
+export { getTasks, getTask, createTask, updateTask, assignTask, updateTaskStatus, deleteTask, getVisibleIds };

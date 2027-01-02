@@ -73,6 +73,15 @@ const Task = sequelize.define('Task', {
     type: DataTypes.DATE,
     allowNull: true
   },
+  type: {
+    type: DataTypes.ENUM('task', 'ticket'),
+    allowNull: false,
+    defaultValue: 'task'
+  },
+  parentTaskId: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
   notes: {
     type: DataTypes.TEXT,
     allowNull: true
@@ -82,6 +91,7 @@ const Task = sequelize.define('Task', {
 });
 
 Task.associate = (models) => {
+  Task.hasMany(models.Task, { foreignKey: 'parentTaskId', as: 'tickets', constraints: false });
   Task.belongsTo(models.Employee, { foreignKey: 'assignedTo', as: 'assignee' });
   Task.belongsTo(models.Employee, { foreignKey: 'assignedBy', as: 'assigner' });
   Task.belongsTo(models.Department, { foreignKey: 'departmentId', as: 'department' });
