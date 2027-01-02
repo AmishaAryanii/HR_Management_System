@@ -175,6 +175,13 @@ export const taskAPI = {
   update: (id, data) => api.put(`/tasks/${id}`, data),
   updateStatus: (id, data) => api.put(`/tasks/${id}/status`, data),
   delete: (id) => api.delete(`/tasks/${id}`),
+  assign: (id, assignedTo) => api.put(`/tasks/${id}/assign`, { assignedTo }),
+  upload: (id, file) => {
+    const data = new FormData();
+    data.append('file', file);
+    return api.post(`/tasks/${id}/attachments`, data, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  download: (id, filename) => api.get(`/tasks/${id}/attachments/${filename}`, { responseType: 'blob' }),
 };
 
 // Announcement API

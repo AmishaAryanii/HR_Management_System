@@ -39,7 +39,7 @@ const adminMenu = [
   { label: "Payroll", path: "/payroll", icon: HiOutlineCash },
   { label: "Recruitment", path: "/recruitment", icon: HiOutlineBriefcase },
   { label: "Performance", path: "/performance", icon: HiOutlineStar },
-  { label: "Tasks", path: "/tasks", icon: HiOutlineClipboardList },
+  { label: "Tickets", path: "/tasks", icon: HiOutlineClipboardList },
   {
     label: "Announcements",
     path: "/announcements",
@@ -56,7 +56,7 @@ const managerMenu = [
   { label: "Team Attendance", path: "/attendance", icon: HiOutlineCalendar },
   { label: "Team Leaves", path: "/leaves", icon: HiOutlinePaperAirplane },
   { label: "Team Performance", path: "/performance", icon: HiOutlineStar },
-  { label: "Team Tasks", path: "/tasks", icon: HiOutlineClipboardList },
+  { label: "Team Tickets", path: "/tasks", icon: HiOutlineClipboardList },
   {
     label: "Announcements",
     path: "/announcements",
@@ -72,7 +72,7 @@ const employeeMenu = [
   { label: "Leaves", path: "/leaves", icon: HiOutlinePaperAirplane },
   { label: "Payroll", path: "/payroll", icon: HiOutlineCash },
   { label: "Performance", path: "/performance", icon: HiOutlineStar },
-  { label: "Tasks", path: "/tasks", icon: HiOutlineClipboardList },
+  { label: "Tickets", path: "/tasks", icon: HiOutlineClipboardList },
   { label: "Timesheets", path: "/timesheets", icon: HiOutlineClock },
   {
     label: "Announcements",

@@ -29,6 +29,7 @@ const PayrollPage = lazy(() => import('./pages/payroll/PayrollPage'));
 const RecruitmentPage = lazy(() => import('./pages/recruitment/RecruitmentPage'));
 const PerformancePage = lazy(() => import('./pages/performance/PerformancePage'));
 const TaskPage = lazy(() => import('./pages/tasks/TaskPage'));
+const TaskDetail = lazy(() => import('./pages/tasks/TaskDetailPage'));
 const AnnouncementPage = lazy(() => import('./pages/announcements/AnnouncementPage'));
 const DocumentPage = lazy(() => import('./pages/documents/DocumentPage'));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'));
@@ -88,6 +89,7 @@ export default function App() {
           <Route path="recruitment" element={<ProtectedRoute allowedRoles={['admin']}><RecruitmentPage /></ProtectedRoute>} />
           <Route path="performance" element={<PerformancePage />} />
           <Route path="tasks" element={<TaskPage />} />
+          <Route path="tasks/:id" element={<TaskDetail />} />
           <Route path="announcements" element={<AnnouncementPage />} />
           <Route path="documents" element={<DocumentPage />} />
           <Route path="reports" element={<ProtectedRoute allowedRoles={['admin', 'manager']}><ReportsPage /></ProtectedRoute>} />
