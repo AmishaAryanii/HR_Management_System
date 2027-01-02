@@ -211,4 +211,38 @@ const deleteTask = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Task deleted' });
 });
 
-export { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask };
+const assignTask = asyncHandler(async (req, res) => {
+  const task = await Task.findByPk(req.params.id);
+  if (!task) return res.status(404).json({ success: false, message: 'Ticket not found' });
+
+  const assignee = await Employee.findByPk(req.body.assignedTo || 0, { include: [{ association: 'user' }] });
+  if (!assignee) return res.status(400).json({ success: false, message: 'Employee not found' });
+
+  if (req.user.role === 'manager') {
+    const ids = await getVisibleIds(req.user);
+    const ownTicket = ids.includes(task.assignedTo) || ids.includes(task.assignedBy);
+    if (!ownTicket || !ids.includes(assignee.id)) {
+      return res.status(403).json({ success: false, message: 'You can assign only within your team' });
+    }
+  }
+
+  if (['verified', 'closed', 'cancelled'].includes(task.status)) {
+    return res.status(400).json({ success: false, message: 'This ticket is already finished' });
+  }
+
+  await task.update({ assignedTo: assignee.id, status: 'assigned', progress: 0, completedAt: null });
+
+  if (assignee.user) {
+    await notifyUser({
+      userId: assignee.user.id,
+      employeeId: assignee.id,
+      type: 'task_assigned',
+      title: 'Ticket Assigned',
+      message: `You have been assigned: ${task.title}`,
+      actionUrl: `/tasks/${task.id}`,
+    });
+  }
+
+  res.json({ success: true, message: 'Ticket assigned', data: task });
+});
+export { getTasks, getTask, createTask, updateTask, updateTaskStatus, deleteTask ,assignTask};
